@@ -21,7 +21,25 @@ export type Release = {
     hasCoverArt: boolean
 }
 
+/**
+ * Un crédit d'un morceau, tel qu'affiché : table credits jointe à artists et roles.
+ * Pas de recordingMbid : on lit toujours les crédits d'un morceau déjà connu.
+ */
+export type Credit = {
+    artistMbid: string,
+    artistName: string,
+    roleCode: string,
+    roleLabel: string,
+    category: RoleCategory,
+    detail: string | null
+}
 
+export type Recording = {
+    mbid: string,
+    title: string,
+    durationMs: number | null,
+    disambiguation: string | null
+}
 
 /**
  * Un artiste d'un crédit (table release_artists ou recording_artists) :
@@ -69,3 +87,8 @@ export type ReleaseType =
     | "single"
     | "broadcast"
     | "other"
+export type RoleCategory =
+    | "performance"
+    | "production"
+    | "engineering"
+    | "writing"

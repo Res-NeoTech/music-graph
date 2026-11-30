@@ -3,9 +3,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 
-import { findByMbid } from "@/lib/data/releases"
+import { findByMbid, findTracks } from "@/lib/data/releases"
 import { ReleaseHeader } from "@/components/releases/release-header"
 import { ReleaseFacts } from "@/components/releases/release-facts"
+import { Tracklist } from "@/components/releases/tracklist"
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -15,7 +16,7 @@ import {
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { isMbid } from "@/lib/mbid"
-import type { Release } from "@/lib/types"
+import type { Release, Track } from "@/lib/types"
 
 type ReleasePageProps = {
     params: Promise<{ mbid: string }>
@@ -28,6 +29,12 @@ const getRelease = cache(async (mbid: string): Promise<Release | null> => {
   if (!isMbid(mbid)) return null
 
   return findByMbid(mbid)
+})
+
+const getTracks = cache(async (mbid: string): Promise<Track[] | null> => {
+  if (!isMbid(mbid)) return null
+
+  return findTracks(mbid)
 })
 
 export async function generateMetadata({
@@ -47,9 +54,13 @@ export async function generateMetadata({
 export default async function ReleasePage({ params }: ReleasePageProps) {
     const { mbid } = await params
     const release = await getRelease(mbid)
-
+    
     if (!release) notFound()
 
+    const tracks = await getTracks(mbid);
+
+    if (!tracks) notFound()
+        
     return (
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
             <Breadcrumb>
@@ -68,6 +79,7 @@ export default async function ReleasePage({ params }: ReleasePageProps) {
 
             <ReleaseHeader release={release} />
             <ReleaseFacts release={release} />
+            <Tracklist tracks={tracks} />
         </div>
     )
 }
