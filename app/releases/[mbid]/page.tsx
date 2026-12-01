@@ -78,7 +78,7 @@ export default async function ReleasePage({ params }: ReleasePageProps) {
             </Breadcrumb>
 
             <ReleaseHeader release={release} />
-            <ReleaseFacts release={release} />
+            <ReleaseFacts release={release} tracks={tracks} />
             <Tracklist tracks={tracks} />
         </div>
     )

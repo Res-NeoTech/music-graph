@@ -41,6 +41,13 @@ export type Recording = {
     disambiguation: string | null
 }
 
+/** Une release sur laquelle apparaît un morceau (table tracks jointe à releases). */
+export type Appearance = {
+    release: Release,
+    discNumber: number,
+    position: number
+}
+
 /**
  * Un artiste d'un crédit (table release_artists ou recording_artists) :
  * « Kanye West feat. Kid Cudi » = [{ "Kanye West", " feat. " }, { "Kid Cudi", "" }]

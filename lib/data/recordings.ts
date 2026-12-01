@@ -2,7 +2,7 @@ import "server-only"
 import { asc, eq } from "drizzle-orm"
 import { db } from "../db/postgres/client"
 import { artists, credits, recordingArtists, recordings, releases, roles, tracks } from "../db/postgres/schema"
-import type { ArtistCredit, Credit, Recording } from "../types"
+import type { Appearance, ArtistCredit, Credit, Recording } from "../types"
 
 function toRecording(row: typeof recordings.$inferSelect): Recording {
     return {
@@ -50,13 +50,18 @@ export async function findCredits(mbid: string): Promise<Credit[]> {
 }
 
 /** Albums sur lesquels le morceau apparaît (via la table tracks). */
-export async function findAppearances(mbid: string) {
+export async function findAppearances(mbid: string): Promise<Appearance[]> {
     return db
         .select({
-            releaseMbid: releases.mbid,
-            title: releases.title,
-            releaseDate: releases.releaseDate,
-            hasCoverArt: releases.hasCoverArt,
+            // objet imbriqué : Drizzle renvoie directement { release: {…}, … }
+            release: {
+                mbid: releases.mbid,
+                releaseGroupMbid: releases.releaseGroupMbid,
+                title: releases.title,
+                type: releases.type,
+                releaseDate: releases.releaseDate,
+                hasCoverArt: releases.hasCoverArt,
+            },
             discNumber: tracks.discNumber,
             position: tracks.position,
         })
