@@ -41,6 +41,19 @@ export type Recording = {
     disambiguation: string | null
 }
 
+/**
+ * Une appartenance à un groupe (table memberships), vue depuis un artiste :
+ * `artist` est l'autre côté (un membre sur la page d'un groupe, un groupe sur
+ * la page d'une personne).
+ */
+export type Membership = {
+    artist: Artist,
+    startDate: string | null,
+    finishDate: string | null,
+    /** instruments, voix : "lead vocals, guitar" ; null si inconnu */
+    detail: string | null
+}
+
 /** Une release sur laquelle apparaît un morceau (table tracks jointe à releases). */
 export type Appearance = {
     release: Release,

@@ -5,6 +5,7 @@ import {
   formatActiveYears,
   formatDuration,
   formatPartialDate,
+  formatYearRange,
   lifeSpanLabels,
   totalDuration,
 } from "./format"
@@ -95,5 +96,18 @@ describe("totalDuration", () => {
   it("null si une durée manque ou s'il n'y a pas de piste", () => {
     expect(totalDuration([1000, null])).toBeNull()
     expect(totalDuration([])).toBeNull()
+  })
+})
+
+describe("formatYearRange", () => {
+  it("affiche la période, ou une seule année si début et fin coïncident", () => {
+    expect(formatYearRange("1960-08", "1970-04-10")).toBe("1960 – 1970")
+    expect(formatYearRange("1994", "1994-12")).toBe("1994")
+  })
+
+  it("n'invente pas de « present » quand la fin manque", () => {
+    expect(formatYearRange("2013", null)).toBe("Since 2013")
+    expect(formatYearRange(null, "2004")).toBe("Until 2004")
+    expect(formatYearRange(null, null)).toBeNull()
   })
 })

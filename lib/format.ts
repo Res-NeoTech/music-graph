@@ -80,6 +80,24 @@ export function formatActiveYears(
   return type === "person" ? `Born ${start}` : `Since ${start}`
 }
 
+/**
+ * Période d'appartenance à un groupe : "1960 – 1970", "Since 1960",
+ * "Until 1970". null si les deux dates sont inconnues. Sans date de fin, on
+ * ne peut pas savoir si l'artiste est toujours membre : "Since", pas "present".
+ */
+export function formatYearRange(
+  startDate: string | null,
+  finishDate: string | null
+): string | null {
+  const start = yearOf(startDate)
+  const finish = yearOf(finishDate)
+
+  if (start && finish) return start === finish ? start : `${start} – ${finish}`
+  if (start) return `Since ${start}`
+  if (finish) return `Until ${finish}`
+  return null
+}
+
 /** Libellés des dates de début et de fin, qui dépendent du type d'artiste. */
 export function lifeSpanLabels(type: ArtistType | null): {
   start: string

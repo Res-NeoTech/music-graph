@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "../db/postgres/client";
-import { eq, count } from 'drizzle-orm'
-import { artists } from "../db/postgres/schema";
-import type { Artist, ArtistType } from "../types";
+import { asc, eq, count } from 'drizzle-orm'
+import { artists, memberships } from "../db/postgres/schema";
+import type { Artist, ArtistType, Membership } from "../types";
 
 /** Ligne de la table → type métier : la photo est regroupée dans un objet, ou null. */
 function toArtist(row: typeof artists.$inferSelect): Artist {
@@ -62,4 +62,59 @@ export async function findAll(): Promise<Artist[]> {
         .orderBy(artists.sortingName, artists.mbid)
 
     return query.map(toArtist);
+}
+
+/** Ligne (artiste + colonnes de memberships) → Membership. */
+function toMembership(row: {
+    artist: typeof artists.$inferSelect
+    startDate: string | null
+    finishDate: string | null
+    detail: string | null
+}): Membership {
+    return {
+        artist: toArtist(row.artist),
+        startDate: row.startDate,
+        finishDate: row.finishDate,
+        detail: row.detail,
+    }
+}
+
+/**
+ * Membres d'un groupe : memberships.group_mbid = le groupe, l'artiste joint
+ * est le membre. Par date d'entrée (inconnue en dernier), puis par nom.
+ */
+export async function findMembers(groupMbid: string): Promise<Membership[]> {
+    const rows = await db
+        .select({
+            artist: artists,
+            startDate: memberships.startDate,
+            finishDate: memberships.finishDate,
+            detail: memberships.detail,
+        })
+        .from(memberships)
+        .innerJoin(artists, eq(artists.mbid, memberships.memberMbid))
+        .where(eq(memberships.groupMbid, groupMbid))
+        .orderBy(asc(memberships.startDate), asc(artists.sortingName))
+
+    return rows.map(toMembership)
+}
+
+/**
+ * Groupes dont l'artiste est membre : même table, lue dans l'autre sens
+ * (association réflexive). Utilise l'index memberships_member_mbid_idx.
+ */
+export async function findGroups(memberMbid: string): Promise<Membership[]> {
+    const rows = await db
+        .select({
+            artist: artists,
+            startDate: memberships.startDate,
+            finishDate: memberships.finishDate,
+            detail: memberships.detail,
+        })
+        .from(memberships)
+        .innerJoin(artists, eq(artists.mbid, memberships.groupMbid))
+        .where(eq(memberships.memberMbid, memberMbid))
+        .orderBy(asc(memberships.startDate), asc(artists.sortingName))
+
+    return rows.map(toMembership)
 }

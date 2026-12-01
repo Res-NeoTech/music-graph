@@ -3,11 +3,12 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 
-import { findByMbid } from "@/lib/data/artists"
+import { findByMbid, findGroups, findMembers } from "@/lib/data/artists"
 import { findByArtist } from "@/lib/data/releases"
 import { ArtistFacts } from "@/components/artists/artist-facts"
 import { ArtistHeader } from "@/components/artists/artist-header"
 import { ArtistReleases } from "@/components/artists/artist-releases"
+import { MembershipList } from "@/components/artists/membership-list"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,7 +18,10 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { isMbid } from "@/lib/mbid"
-import type { Artist } from "@/lib/types"
+import type { Artist, ArtistType } from "@/lib/types"
+
+// Types qui ont des membres : la carte « Members » s'affiche même vide
+const GROUP_TYPES = new Set<ArtistType | null>(["group", "orchestra", "choir"])
 
 type ArtistPageProps = {
   // Next.js 16 : `params` est une promesse
@@ -57,7 +61,12 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
 
   if (!artist) notFound()
 
-  const releases = await findByArtist(mbid)
+  // lectures indépendantes : en parallèle plutôt qu'à la suite
+  const [releases, members, groups] = await Promise.all([
+    findByArtist(mbid),
+    findMembers(mbid),
+    findGroups(mbid),
+  ])
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
@@ -77,6 +86,15 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
 
       <ArtistHeader artist={artist} />
       <ArtistFacts artist={artist} />
+      {(GROUP_TYPES.has(artist.type) || members.length > 0) && (
+        <MembershipList
+          title="Members"
+          memberships={members}
+          emptyText="No members listed on MusicBrainz for this group."
+        />
+      )}
+      {/* pas de texte vide : la plupart des personnes ne sont dans aucun groupe */}
+      <MembershipList title="Member of" memberships={groups} />
       <ArtistReleases releases={releases} />
     </div>
   )
