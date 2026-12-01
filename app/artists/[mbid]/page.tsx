@@ -4,8 +4,10 @@ import { notFound } from "next/navigation"
 import { cache } from "react"
 
 import { findByMbid } from "@/lib/data/artists"
+import { findByArtist } from "@/lib/data/releases"
 import { ArtistFacts } from "@/components/artists/artist-facts"
 import { ArtistHeader } from "@/components/artists/artist-header"
+import { ArtistReleases } from "@/components/artists/artist-releases"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -28,11 +30,9 @@ type ArtistPageProps = {
 const getArtist = cache(async (mbid: string): Promise<Artist | null> => {
   if (!isMbid(mbid)) return null
 
-  const artist = findByMbid(mbid);
+  const artist = findByMbid(mbid)
 
-  return (
-    artist
-  )
+  return artist
 })
 
 export async function generateMetadata({
@@ -57,6 +57,8 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
 
   if (!artist) notFound()
 
+  const releases = await findByArtist(mbid)
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <Breadcrumb>
@@ -75,6 +77,7 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
 
       <ArtistHeader artist={artist} />
       <ArtistFacts artist={artist} />
+      <ArtistReleases releases={releases} />
     </div>
   )
 }

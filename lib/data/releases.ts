@@ -92,3 +92,20 @@ export async function findArtistCredit(releaseMbid: string): Promise<ArtistCredi
         .where(eq(releaseArtists.releaseMbid, releaseMbid))
         .orderBy(asc(releaseArtists.position))
 }
+
+/**
+ * Releases créditées à un artiste (table release_artists), de la plus
+ * ancienne à la plus récente. La date est partielle ("2010", "2010-11-22") :
+ * l'ordre du texte est aussi l'ordre chronologique. Date inconnue en dernier,
+ * MBID pour un ordre stable à date égale.
+ */
+export async function findByArtist(artistMbid: string): Promise<Release[]> {
+    const rows = await db
+        .select({ release: releases })
+        .from(releaseArtists)
+        .innerJoin(releases, eq(releases.mbid, releaseArtists.releaseMbid))
+        .where(eq(releaseArtists.artistMbid, artistMbid))
+        .orderBy(asc(releases.releaseDate), asc(releases.mbid))
+
+    return rows.map((row) => toRelease(row.release))
+}

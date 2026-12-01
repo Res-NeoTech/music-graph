@@ -22,8 +22,16 @@ import type { Release } from "@/lib/types"
  * l'image ne se charge pas) ; les données arrivent déjà prêtes en props,
  * lues côté serveur dans lib/data/releases.ts.
  */
-export function ReleaseCard({ release }: { release: Release }) {
+export function ReleaseCard({
+  release,
+  headingLevel = "h2",
+}: {
+  release: Release
+  /** h2 dans la liste des releases, h3 sous une section (page artiste) */
+  headingLevel?: "h2" | "h3"
+}) {
   const date = formatPartialDate(release.releaseDate)
+  const Heading = headingLevel
 
   return (
     <Link
@@ -38,7 +46,7 @@ export function ReleaseCard({ release }: { release: Release }) {
         <ReleaseCover release={release} size={500} />
         <CardContent className="flex h-full flex-col gap-2">
           <CardTitle>
-            <h2 className="line-clamp-2">{release.title}</h2>
+            <Heading className="line-clamp-2">{release.title}</Heading>
           </CardTitle>
           <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <ReleaseTypeBadge type={release.type} />
