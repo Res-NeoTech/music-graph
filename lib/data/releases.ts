@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "../db/postgres/client";
 import { eq, count, asc } from 'drizzle-orm'
-import { releases, tracks } from "../db/postgres/schema";
-import type { Release, Track } from "../types"
+import { releaseArtists, releases, tracks } from "../db/postgres/schema";
+import type { ArtistCredit, Release, Track } from "../types"
 
 function toRelease(row: typeof releases.$inferSelect): Release {
     return {
@@ -79,4 +79,16 @@ export async function findTracks(releaseMbid: string): Promise<Track[]> {
         .orderBy(asc(tracks.discNumber), asc(tracks.position))
 
     return rows.map(toTrack)
+}
+/** Crédit d'artiste de la release (« A feat. B »), dans l'ordre MusicBrainz. */
+export async function findArtistCredit(releaseMbid: string): Promise<ArtistCredit[]> {
+    return db
+        .select({
+            artistMbid: releaseArtists.artistMbid,
+            creditedName: releaseArtists.creditedName,
+            joinPhrase: releaseArtists.joinPhrase,
+        })
+        .from(releaseArtists)
+        .where(eq(releaseArtists.releaseMbid, releaseMbid))
+        .orderBy(asc(releaseArtists.position))
 }

@@ -14,7 +14,7 @@ import type { Release, Track } from "@/lib/types"
 
 type ReleaseFactsProps = {
   release: Release
-  /** pistes, pour le nombre de pistes et la durée ; facultatif pour l'instant */
+  /** pistes, pour le nombre de pistes, la durée totale et les disques */
   tracks?: readonly Track[]
 }
 

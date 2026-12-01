@@ -6,7 +6,7 @@ import type { ArtistCredit, Release } from "@/lib/types"
 
 type ReleaseHeaderProps = {
   release: Release
-  /** crédit d'artiste de l'album ; facultatif tant que le DAL ne le fournit pas */
+  /** crédit d'artiste de l'album (table release_artists) ; vide si inconnu */
   artists?: readonly ArtistCredit[]
 }
 
