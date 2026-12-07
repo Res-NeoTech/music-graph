@@ -4,7 +4,7 @@ import { db } from "../db/postgres/client"
 import { artists, credits, recordingArtists, recordings, releases, roles, tracks } from "../db/postgres/schema"
 import type { Appearance, ArtistCredit, Credit, Recording } from "../types"
 
-function toRecording(row: typeof recordings.$inferSelect): Recording {
+export function toRecording(row: typeof recordings.$inferSelect): Recording {
     return {
         mbid: row.mbid,
         title: row.title,

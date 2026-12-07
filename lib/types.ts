@@ -73,6 +73,25 @@ export type ArtistCredit = {
     joinPhrase: string
 }
 
+/**
+ * Résultat de recherche (B2) : la release et son crédit d'artiste, pour
+ * distinguer deux albums de même titre (« Greatest Hits »…).
+ */
+export type ReleaseSearchResult = {
+    release: Release,
+    artistCredit: ArtistCredit[]
+}
+
+/**
+ * Résultat de recherche (B2) : le morceau et son crédit d'artiste. Beaucoup
+ * de titres sont partagés (« Intro », « Outro »…) : sans l'artiste, les
+ * résultats seraient indiscernables.
+ */
+export type RecordingSearchResult = {
+    recording: Recording,
+    artistCredit: ArtistCredit[]
+}
+
 /** Piste d'une release (table tracks) : la place d'un morceau sur l'album. */
 export type Track = {
     mbid: string,

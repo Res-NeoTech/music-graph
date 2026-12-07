@@ -5,7 +5,7 @@ import { artists, memberships } from "../db/postgres/schema";
 import type { Artist, ArtistType, Membership } from "../types";
 
 /** Ligne de la table → type métier : la photo est regroupée dans un objet, ou null. */
-function toArtist(row: typeof artists.$inferSelect): Artist {
+export function toArtist(row: typeof artists.$inferSelect): Artist {
     return {
         mbid: row.mbid,
         name: row.name,

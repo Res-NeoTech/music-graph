@@ -4,7 +4,7 @@ import { eq, count, asc } from 'drizzle-orm'
 import { releaseArtists, releases, tracks } from "../db/postgres/schema";
 import type { ArtistCredit, Release, Track } from "../types"
 
-function toRelease(row: typeof releases.$inferSelect): Release {
+export function toRelease(row: typeof releases.$inferSelect): Release {
     return {
         mbid: row.mbid,
         releaseGroupMbid: row.releaseGroupMbid,
