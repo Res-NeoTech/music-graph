@@ -41,7 +41,7 @@ const SEEDS = [
   "Meek Mill", "Wale", "French Montana",
   "Busta Rhymes", "Nas", "Jay-Z", "Lil Wayne",
   "Bryson Tiller", "Lil Tjay", "Fivio Foreign",
-  "Rick Ross"
+  "Rick Ross", "¥$"
 ] as const;
 
 const API = "https://musicbrainz.org/ws/2/artist/";
