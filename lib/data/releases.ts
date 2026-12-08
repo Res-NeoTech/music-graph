@@ -1,8 +1,9 @@
 import "server-only";
 import { db } from "../db/postgres/client";
-import { eq, count, asc } from 'drizzle-orm'
+import { eq, count, asc, inArray } from 'drizzle-orm'
 import { releaseArtists, releases, tracks } from "../db/postgres/schema";
-import type { ArtistCredit, Release, Track } from "../types"
+import { groupArtistCredits } from "../artist-credit";
+import type { ArtistCredit, Release, ReleaseWithCredit, Track } from "../types"
 
 export function toRelease(row: typeof releases.$inferSelect): Release {
     return {
@@ -32,7 +33,7 @@ export async function findByMbid(mbid: string): Promise<Release | null> {
     return toRelease(document)
 }
 
-export async function findPages(page: number, pageSize: number): Promise<{ releases: Release[]; total: number }> {
+export async function findPages(page: number, pageSize: number): Promise<{ releases: ReleaseWithCredit[]; total: number }> {
     const sliceQuery = db
         .select()
         .from(releases)
@@ -45,7 +46,7 @@ export async function findPages(page: number, pageSize: number): Promise<{ relea
     const [rows, totalRows] = await Promise.all([sliceQuery, countQuery])
 
     return {
-        releases: rows.map(toRelease),
+        releases: await withArtistCredits(rows.map(toRelease)),
         total: totalRows[0].value
     };
 }
@@ -99,7 +100,7 @@ export async function findArtistCredit(releaseMbid: string): Promise<ArtistCredi
  * l'ordre du texte est aussi l'ordre chronologique. Date inconnue en dernier,
  * MBID pour un ordre stable à date égale.
  */
-export async function findByArtist(artistMbid: string): Promise<Release[]> {
+export async function findByArtist(artistMbid: string): Promise<ReleaseWithCredit[]> {
     const rows = await db
         .select({ release: releases })
         .from(releaseArtists)
@@ -107,5 +108,39 @@ export async function findByArtist(artistMbid: string): Promise<Release[]> {
         .where(eq(releaseArtists.artistMbid, artistMbid))
         .orderBy(asc(releases.releaseDate), asc(releases.mbid))
 
-    return rows.map((row) => toRelease(row.release))
+    return withArtistCredits(rows.map((row) => toRelease(row.release)))
+}
+
+/**
+ * Crédits d'artiste de plusieurs releases en UNE requête
+ * (`release_mbid IN (…)`), au lieu d'appeler findArtistCredit pour chacune :
+ * 1 requête au lieu de 24 pour une page (problème « N+1 »). Triés par
+ * position pour que groupArtistCredits garde l'ordre MusicBrainz.
+ */
+export async function findArtistCredits(releaseMbids: string[]): Promise<Map<string, ArtistCredit[]>> {
+    // liste vide : inutile d'interroger la base
+    if (releaseMbids.length === 0) return new Map()
+
+    const rows = await db
+        .select({
+            ownerMbid: releaseArtists.releaseMbid,
+            artistMbid: releaseArtists.artistMbid,
+            creditedName: releaseArtists.creditedName,
+            joinPhrase: releaseArtists.joinPhrase,
+        })
+        .from(releaseArtists)
+        .where(inArray(releaseArtists.releaseMbid, releaseMbids))
+        .orderBy(asc(releaseArtists.position))
+
+    return groupArtistCredits(rows)
+}
+
+/** Ajoute à chaque release son crédit d'artiste (vide s'il n'y en a pas). */
+export async function withArtistCredits(list: Release[]): Promise<ReleaseWithCredit[]> {
+    const credits = await findArtistCredits(list.map((release) => release.mbid))
+
+    return list.map((release) => ({
+        release,
+        artistCredit: credits.get(release.mbid) ?? [],
+    }))
 }

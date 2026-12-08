@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { Release } from "@/lib/types"
+import type { ArtistCredit, Release } from "@/lib/types"
 
 import { ReleaseCard } from "./release-card"
 
@@ -14,11 +14,19 @@ const MBDTF: Release = {
   hasCoverArt: true,
 }
 
+const KANYE: ArtistCredit[] = [
+  {
+    artistMbid: "164f0d73-1234-4e2c-8743-d77bf2191051",
+    creditedName: "Kanye West",
+    joinPhrase: "",
+  },
+]
+
 afterEach(cleanup)
 
 describe("ReleaseCard", () => {
   it("affiche titre, type et date, et pointe vers la page de la release", () => {
-    render(<ReleaseCard release={MBDTF} />)
+    render(<ReleaseCard release={MBDTF} artistCredit={KANYE} />)
 
     expect(screen.getByRole("heading", { name: MBDTF.title })).toBeDefined()
     expect(screen.getByText("Album")).toBeDefined()
@@ -29,7 +37,9 @@ describe("ReleaseCard", () => {
   })
 
   it("charge la pochette depuis la Cover Art Archive", () => {
-    const { container } = render(<ReleaseCard release={MBDTF} />)
+    const { container } = render(
+      <ReleaseCard release={MBDTF} artistCredit={KANYE} />
+    )
 
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
       `https://coverartarchive.org/release/${MBDTF.mbid}/front-500`
@@ -38,18 +48,52 @@ describe("ReleaseCard", () => {
 
   it("affiche l'icône sans pochette, ou si elle ne se charge pas", () => {
     const { container, rerender } = render(
-      <ReleaseCard release={{ ...MBDTF, hasCoverArt: false }} />
+      <ReleaseCard
+        release={{ ...MBDTF, hasCoverArt: false }}
+        artistCredit={KANYE}
+      />
     )
     expect(container.querySelector("img")).toBeNull()
 
-    rerender(<ReleaseCard key="with-cover" release={MBDTF} />)
+    rerender(
+      <ReleaseCard key="with-cover" release={MBDTF} artistCredit={KANYE} />
+    )
     fireEvent.error(container.querySelector("img")!)
     expect(container.querySelector("img")).toBeNull()
     expect(container.querySelector("svg")).not.toBeNull()
   })
 
   it("n'affiche que la précision connue de la date", () => {
-    render(<ReleaseCard release={{ ...MBDTF, releaseDate: "2010" }} />)
+    render(
+      <ReleaseCard
+        release={{ ...MBDTF, releaseDate: "2010" }}
+        artistCredit={KANYE}
+      />
+    )
     expect(screen.getByText("2010")).toBeDefined()
+  })
+
+  it("affiche l'artiste en texte, sans lien dans le lien de la carte", () => {
+    render(
+      <ReleaseCard
+        release={MBDTF}
+        artistCredit={[
+          { ...KANYE[0], joinPhrase: " & " },
+          { artistMbid: "jay", creditedName: "JAY Z", joinPhrase: "" },
+        ]}
+      />
+    )
+
+    expect(screen.getByText("Kanye West & JAY Z")).toBeDefined()
+    // un seul lien : la carte elle-même
+    expect(screen.getAllByRole("link")).toHaveLength(1)
+  })
+
+  it("n'affiche pas de ligne d'artiste sans crédit", () => {
+    const { container } = render(
+      <ReleaseCard release={MBDTF} artistCredit={[]} />
+    )
+
+    expect(container.textContent).not.toContain("Kanye")
   })
 })

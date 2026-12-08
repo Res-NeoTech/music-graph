@@ -28,3 +28,17 @@ export function groupArtistCredits(
 
   return byOwner
 }
+
+/**
+ * Crédit en texte simple, tel qu'imprimé : « Kanye West feat. Kid Cudi ».
+ *
+ * Pour les endroits où les noms ne peuvent pas être des liens : dans une
+ * carte entièrement cliquable (ReleaseCard est un seul <a>), un lien dans un
+ * lien serait du HTML invalide. Ailleurs, utiliser ArtistCreditLine.
+ */
+export function formatArtistCredit(credits: readonly ArtistCredit[]): string {
+  return credits
+    .map((credit) => credit.creditedName + credit.joinPhrase)
+    .join("")
+    .trim()
+}

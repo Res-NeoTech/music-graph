@@ -12,10 +12,18 @@ import type { Artist } from "@/lib/types"
 
 /**
  * Carte d'un artiste, cliquable en entier. Le lien utilise le MBID, jamais le
- * nom (homonymes). Prévue pour être réutilisée dans les résultats de
- * recherche (B2).
+ * nom (homonymes). Réutilisée dans les résultats de recherche (B2).
  */
-export function ArtistCard({ artist }: { artist: Artist }) {
+export function ArtistCard({
+  artist,
+  headingLevel = "h2",
+}: {
+  artist: Artist
+  /** h2 dans la liste des artistes, h3 sous une section (recherche) */
+  headingLevel?: "h2" | "h3"
+}) {
+  const Heading = headingLevel
+
   return (
     <Link
       href={`/artists/${artist.mbid}`}
@@ -30,7 +38,7 @@ export function ArtistCard({ artist }: { artist: Artist }) {
             <ArtistAvatar type={artist.type} image={artist.image} />
             <div className="min-w-0">
               <CardTitle>
-                <h2 className="line-clamp-2">{artist.name}</h2>
+                <Heading className="line-clamp-2">{artist.name}</Heading>
               </CardTitle>
               {artist.disambiguation && (
                 <CardDescription className="line-clamp-1">

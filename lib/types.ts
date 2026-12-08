@@ -74,20 +74,21 @@ export type ArtistCredit = {
 }
 
 /**
- * Résultat de recherche (B2) : la release et son crédit d'artiste, pour
- * distinguer deux albums de même titre (« Greatest Hits »…).
+ * Une release et son crédit d'artiste, pour les cartes (liste des releases,
+ * page artiste, recherche) : distingue deux albums de même titre
+ * (« Greatest Hits »…) et montre les collaborations.
  */
-export type ReleaseSearchResult = {
+export type ReleaseWithCredit = {
     release: Release,
     artistCredit: ArtistCredit[]
 }
 
 /**
- * Résultat de recherche (B2) : le morceau et son crédit d'artiste. Beaucoup
+ * Un morceau et son crédit d'artiste, pour les listes de morceaux. Beaucoup
  * de titres sont partagés (« Intro », « Outro »…) : sans l'artiste, les
- * résultats seraient indiscernables.
+ * lignes seraient indiscernables.
  */
-export type RecordingSearchResult = {
+export type RecordingWithCredit = {
     recording: Recording,
     artistCredit: ArtistCredit[]
 }

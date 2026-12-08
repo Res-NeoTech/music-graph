@@ -1,26 +1,34 @@
 import "server-only"
 
-import { asc, count, desc, ilike, inArray, sql } from "drizzle-orm"
+import { asc, count, desc, ilike, sql } from "drizzle-orm"
 
 import { toArtist } from "@/lib/data/artists"
-import { toRecording } from "@/lib/data/recordings"
-import { toRelease } from "@/lib/data/releases"
-import { db } from "@/lib/db/postgres/client"
 import {
-  artists,
-  recordingArtists,
-  recordings,
-  releaseArtists,
-  releases,
-} from "@/lib/db/postgres/schema"
-import { groupArtistCredits } from "@/lib/artist-credit"
+  toRecording,
+  withArtistCredits as withRecordingCredits,
+} from "@/lib/data/recordings"
+import {
+  toRelease,
+  withArtistCredits as withReleaseCredits,
+} from "@/lib/data/releases"
+import { db } from "@/lib/db/postgres/client"
+import { artists, recordings, releases } from "@/lib/db/postgres/schema"
 import { containsPattern } from "@/lib/search-query"
 import type {
   Artist,
-  ArtistCredit,
-  RecordingSearchResult,
-  ReleaseSearchResult,
+  RecordingWithCredit,
+  ReleaseWithCredit,
 } from "@/lib/types"
+
+// Filtres, un par table : partagés par la recherche paginée et par
+// searchCounts, pour que les totaux des onglets comptent exactement les
+// mêmes lignes que les listes.
+const artistsMatching = (query: string) =>
+  ilike(artists.name, containsPattern(query))
+const releasesMatching = (query: string) =>
+  ilike(releases.title, containsPattern(query))
+const recordingsMatching = (query: string) =>
+  ilike(recordings.title, containsPattern(query))
 
 /**
  * B2 : artistes dont le nom contient `query`, page par page.
@@ -51,7 +59,7 @@ export async function searchArtists(
 ): Promise<{ artists: Artist[]; total: number }> {
   if (query === "") return { artists: [], total: 0 }
 
-  const matches = ilike(artists.name, containsPattern(query))
+  const matches = artistsMatching(query)
 
   const sliceQuery = db
     .select()
@@ -77,7 +85,8 @@ export async function searchArtists(
 }
 
 /**
- * B2 : releases dont le titre contient `query`, avec leur crédit d'artiste.
+ * B2 : releases dont le titre contient `query`, avec leur crédit d'artiste
+ * (chargé en une requête pour toute la page, voir withArtistCredits).
  *
  * Même filtre et même score que searchArtists, sur `title` (index
  * `releases_title_trgm_idx`), sans le critère du corpus : les releases n'ont
@@ -88,10 +97,10 @@ export async function searchReleases(
   query: string,
   page: number,
   pageSize: number
-): Promise<{ results: ReleaseSearchResult[]; total: number }> {
+): Promise<{ results: ReleaseWithCredit[]; total: number }> {
   if (query === "") return { results: [], total: 0 }
 
-  const matches = ilike(releases.title, containsPattern(query))
+  const matches = releasesMatching(query)
 
   const sliceQuery = db
     .select()
@@ -110,13 +119,8 @@ export async function searchReleases(
 
   const [rows, totalRows] = await Promise.all([sliceQuery, countQuery])
 
-  const credits = await findReleaseCredits(rows.map((row) => row.mbid))
-
   return {
-    results: rows.map((row) => ({
-      release: toRelease(row),
-      artistCredit: credits.get(row.mbid) ?? [],
-    })),
+    results: await withReleaseCredits(rows.map(toRelease)),
     total: totalRows[0].value,
   }
 }
@@ -133,10 +137,10 @@ export async function searchRecordings(
   query: string,
   page: number,
   pageSize: number
-): Promise<{ results: RecordingSearchResult[]; total: number }> {
+): Promise<{ results: RecordingWithCredit[]; total: number }> {
   if (query === "") return { results: [], total: 0 }
 
-  const matches = ilike(recordings.title, containsPattern(query))
+  const matches = recordingsMatching(query)
 
   const sliceQuery = db
     .select()
@@ -157,59 +161,35 @@ export async function searchRecordings(
 
   const [rows, totalRows] = await Promise.all([sliceQuery, countQuery])
 
-  const credits = await findRecordingCredits(rows.map((row) => row.mbid))
-
   return {
-    results: rows.map((row) => ({
-      recording: toRecording(row),
-      artistCredit: credits.get(row.mbid) ?? [],
-    })),
+    results: await withRecordingCredits(rows.map(toRecording)),
     total: totalRows[0].value,
   }
 }
 
 /**
- * Crédits d'artiste de toute une page de releases en UNE requête
- * (`release_mbid IN (…)`), au lieu d'appeler findArtistCredit pour chaque
- * résultat : 1 requête au lieu de 24 (problème « N+1 »). Triés par
- * position pour que groupArtistCredits garde l'ordre MusicBrainz.
+ * Nombre de résultats de chaque type, pour les onglets de la page de
+ * recherche : sur l'onglet « Artists », on affiche aussi combien de releases
+ * et de morceaux correspondent. Trois COUNT en parallèle, sans charger les
+ * lignes.
  */
-async function findReleaseCredits(
-  releaseMbids: string[]
-): Promise<Map<string, ArtistCredit[]>> {
-  // page vide : inutile d'interroger la base
-  if (releaseMbids.length === 0) return new Map()
+export async function searchCounts(
+  query: string
+): Promise<{ artists: number; releases: number; recordings: number }> {
+  if (query === "") return { artists: 0, releases: 0, recordings: 0 }
 
-  const rows = await db
-    .select({
-      ownerMbid: releaseArtists.releaseMbid,
-      artistMbid: releaseArtists.artistMbid,
-      creditedName: releaseArtists.creditedName,
-      joinPhrase: releaseArtists.joinPhrase,
-    })
-    .from(releaseArtists)
-    .where(inArray(releaseArtists.releaseMbid, releaseMbids))
-    .orderBy(asc(releaseArtists.position))
+  const [artistRows, releaseRows, recordingRows] = await Promise.all([
+    db.select({ value: count() }).from(artists).where(artistsMatching(query)),
+    db.select({ value: count() }).from(releases).where(releasesMatching(query)),
+    db
+      .select({ value: count() })
+      .from(recordings)
+      .where(recordingsMatching(query)),
+  ])
 
-  return groupArtistCredits(rows)
-}
-
-/** Comme findReleaseCredits, pour une page de morceaux. */
-async function findRecordingCredits(
-  recordingMbids: string[]
-): Promise<Map<string, ArtistCredit[]>> {
-  if (recordingMbids.length === 0) return new Map()
-
-  const rows = await db
-    .select({
-      ownerMbid: recordingArtists.recordingMbid,
-      artistMbid: recordingArtists.artistMbid,
-      creditedName: recordingArtists.creditedName,
-      joinPhrase: recordingArtists.joinPhrase,
-    })
-    .from(recordingArtists)
-    .where(inArray(recordingArtists.recordingMbid, recordingMbids))
-    .orderBy(asc(recordingArtists.position))
-
-  return groupArtistCredits(rows)
+  return {
+    artists: artistRows[0].value,
+    releases: releaseRows[0].value,
+    recordings: recordingRows[0].value,
+  }
 }

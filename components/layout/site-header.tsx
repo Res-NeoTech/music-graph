@@ -13,10 +13,12 @@ const navItems = [
 ]
 
 /**
- * Trois mises en page selon la largeur :
- * - < md : logo réduit, lien-icône vers /search (pas la place pour un champ),
- *   liens avec libellé (icône seule sous 360 px) ;
- * - md à lg : logo complet, champ de recherche, liens en icône seule ;
+ * Mises en page selon la largeur :
+ * - < sm : logo réduit, lien-icône vers /search, liens en icône seule
+ *   (avec les libellés, il faut ~410 px : le bouton de thème sortait de
+ *   l'écran sur un téléphone de 390 px) ;
+ * - sm à md : logo complet, lien-icône vers /search, liens avec libellé ;
+ * - md à lg : champ de recherche, liens en icône seule ;
  * - ≥ lg : champ de recherche et liens avec libellé.
  * Un libellé masqué reste lu par les lecteurs d'écran (sr-only).
  */
@@ -56,7 +58,7 @@ export function SiteHeader() {
                   nativeButton={false}
                 >
                   <Icon data-icon="inline-start" />
-                  <span className="max-[359px]:sr-only md:max-lg:sr-only">
+                  <span className="max-sm:sr-only md:max-lg:sr-only">
                     {label}
                   </span>
                 </Button>

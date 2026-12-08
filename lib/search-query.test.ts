@@ -4,6 +4,8 @@ import {
   containsPattern,
   MAX_QUERY_LENGTH,
   normalizeQuery,
+  parseSearchType,
+  searchHref,
 } from "@/lib/search-query"
 
 describe("normalizeQuery", () => {
@@ -45,5 +47,42 @@ describe("containsPattern", () => {
   it("leaves other special characters as they are", () => {
     expect(containsPattern("¥$")).toBe("%¥$%")
     expect(containsPattern("AC/DC")).toBe("%AC/DC%")
+  })
+})
+
+describe("parseSearchType", () => {
+  it("accepts the known tabs", () => {
+    expect(parseSearchType("artists")).toBe("artists")
+    expect(parseSearchType("releases")).toBe("releases")
+    expect(parseSearchType("recordings")).toBe("recordings")
+  })
+
+  it("falls back to all for a missing or unknown value", () => {
+    expect(parseSearchType(undefined)).toBe("all")
+    expect(parseSearchType("albums")).toBe("all")
+    expect(parseSearchType("ARTISTS")).toBe("all")
+  })
+
+  it("keeps the first value when the parameter is repeated", () => {
+    expect(parseSearchType(["releases", "artists"])).toBe("releases")
+  })
+})
+
+describe("searchHref", () => {
+  it("omits the default tab and page", () => {
+    expect(searchHref({ query: "ye" })).toBe("/search?q=ye")
+    expect(searchHref({ query: "ye", type: "all", page: 1 })).toBe(
+      "/search?q=ye"
+    )
+  })
+
+  it("adds the tab and the page when they are not the default", () => {
+    expect(searchHref({ query: "ye", type: "artists", page: 3 })).toBe(
+      "/search?q=ye&type=artists&page=3"
+    )
+  })
+
+  it("encodes the query", () => {
+    expect(searchHref({ query: "¥$ & co" })).toBe("/search?q=%C2%A5%24+%26+co")
   })
 })

@@ -1,17 +1,22 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { Release } from "@/lib/types"
+import type { ReleaseWithCredit } from "@/lib/types"
 
 import { ArtistReleases } from "./artist-releases"
 
-const release = (mbid: string, title: string): Release => ({
-  mbid,
-  releaseGroupMbid: `group-${mbid}`,
-  title,
-  type: "album",
-  releaseDate: "2010-11-22",
-  hasCoverArt: false,
+const release = (mbid: string, title: string): ReleaseWithCredit => ({
+  release: {
+    mbid,
+    releaseGroupMbid: `group-${mbid}`,
+    title,
+    type: "album",
+    releaseDate: "2010-11-22",
+    hasCoverArt: false,
+  },
+  artistCredit: [
+    { artistMbid: "kanye", creditedName: "Kanye West", joinPhrase: "" },
+  ],
 })
 
 afterEach(cleanup)

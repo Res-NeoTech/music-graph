@@ -8,14 +8,18 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import type { Release } from "@/lib/types"
+import type { ReleaseWithCredit } from "@/lib/types"
 
 /**
  * Releases de l'artiste (B3 : « page artiste : albums »). Réutilise la grille
  * de la liste des releases ; les titres des cartes passent en h3, sous le h2
  * de la section.
  */
-export function ArtistReleases({ releases }: { releases: readonly Release[] }) {
+export function ArtistReleases({
+  releases,
+}: {
+  releases: readonly ReleaseWithCredit[]
+}) {
   return (
     <section aria-labelledby="artist-releases" className="flex flex-col gap-4">
       <h2

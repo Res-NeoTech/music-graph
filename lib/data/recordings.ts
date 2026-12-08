@@ -1,8 +1,9 @@
 import "server-only"
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, inArray } from "drizzle-orm"
 import { db } from "../db/postgres/client"
 import { artists, credits, recordingArtists, recordings, releases, roles, tracks } from "../db/postgres/schema"
-import type { Appearance, ArtistCredit, Credit, Recording } from "../types"
+import { groupArtistCredits } from "../artist-credit"
+import type { Appearance, ArtistCredit, Credit, Recording, RecordingWithCredit } from "../types"
 
 export function toRecording(row: typeof recordings.$inferSelect): Recording {
     return {
@@ -69,4 +70,32 @@ export async function findAppearances(mbid: string): Promise<Appearance[]> {
         .innerJoin(releases, eq(releases.mbid, tracks.releaseMbid))
         .where(eq(tracks.recordingMbid, mbid))
         .orderBy(asc(releases.releaseDate), asc(releases.mbid))
+}
+
+/** Comme findArtistCredits de releases.ts : crédits de plusieurs morceaux en une requête. */
+export async function findArtistCredits(recordingMbids: string[]): Promise<Map<string, ArtistCredit[]>> {
+    if (recordingMbids.length === 0) return new Map()
+
+    const rows = await db
+        .select({
+            ownerMbid: recordingArtists.recordingMbid,
+            artistMbid: recordingArtists.artistMbid,
+            creditedName: recordingArtists.creditedName,
+            joinPhrase: recordingArtists.joinPhrase,
+        })
+        .from(recordingArtists)
+        .where(inArray(recordingArtists.recordingMbid, recordingMbids))
+        .orderBy(asc(recordingArtists.position))
+
+    return groupArtistCredits(rows)
+}
+
+/** Ajoute à chaque morceau son crédit d'artiste (vide s'il n'y en a pas). */
+export async function withArtistCredits(list: Recording[]): Promise<RecordingWithCredit[]> {
+    const credits = await findArtistCredits(list.map((recording) => recording.mbid))
+
+    return list.map((recording) => ({
+        recording,
+        artistCredit: credits.get(recording.mbid) ?? [],
+    }))
 }

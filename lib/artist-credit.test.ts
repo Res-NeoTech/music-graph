@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { groupArtistCredits } from "@/lib/artist-credit"
+import { formatArtistCredit, groupArtistCredits } from "@/lib/artist-credit"
 
 const KANYE = "164f0d73-1234-4e2c-8743-d77bf2191051"
 const CUDI = "0aa5d2b1-8d5b-4a0e-a3a1-9a1a8e3c5d22"
@@ -54,5 +54,33 @@ describe("groupArtistCredits", () => {
     ])
 
     expect(credits.get("r")?.map((c) => c.creditedName)).toEqual(["B", "A"])
+  })
+})
+
+describe("formatArtistCredit", () => {
+  it("returns an empty string without credits", () => {
+    expect(formatArtistCredit([])).toBe("")
+  })
+
+  it("joins names with their join phrases, in order", () => {
+    expect(
+      formatArtistCredit([
+        {
+          artistMbid: KANYE,
+          creditedName: "Kanye West",
+          joinPhrase: " feat. ",
+        },
+        { artistMbid: CUDI, creditedName: "Kid Cudi", joinPhrase: " & " },
+        { artistMbid: DRAKE, creditedName: "Drake", joinPhrase: "" },
+      ])
+    ).toBe("Kanye West feat. Kid Cudi & Drake")
+  })
+
+  it("trims a trailing join phrase left by incomplete data", () => {
+    expect(
+      formatArtistCredit([
+        { artistMbid: KANYE, creditedName: "Ye", joinPhrase: " & " },
+      ])
+    ).toBe("Ye &")
   })
 })
