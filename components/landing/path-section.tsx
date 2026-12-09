@@ -5,6 +5,8 @@ import { Fragment } from "react"
 import { ArtistAvatar } from "@/components/artists/artist-avatar"
 import { ArtistCreditLine } from "@/components/artists/artist-credit"
 import { Eyebrow } from "@/components/landing/eyebrow"
+import { Reveal, Stagger, StaggerItem } from "@/components/landing/reveal"
+import { ScrollRail } from "@/components/landing/scroll-effects"
 import { ReleaseCover } from "@/components/releases/release-cover"
 import { Card } from "@/components/ui/card"
 import { type PathDetail, songsInWords } from "@/lib/atlas"
@@ -35,7 +37,7 @@ export function PathSection({
       aria-labelledby="path-title"
       className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)] lg:items-center lg:gap-20 lg:py-28"
     >
-      <div>
+      <Reveal>
         <Eyebrow icon={RouteIcon}>Shortest path</Eyebrow>
         <h2
           id="path-title"
@@ -55,26 +57,35 @@ export function PathSection({
           Open a song to see everyone credited on it, from the writers to the
           mixing engineer.
         </p>
-      </div>
+      </Reveal>
 
       <Card className="gap-0 py-0">
-        <ol aria-label={`Shortest path from ${from.name} to ${to.name}`}>
-          {steps.map((step, index) => (
-            <Fragment key={step.artist.mbid}>
-              {step.link && <SongStep link={step.link} />}
-              <ArtistStep
-                step={step}
-                role={
-                  index === 0
-                    ? "Start"
-                    : index === steps.length - 1
-                      ? "Destination"
-                      : null
-                }
-              />
-            </Fragment>
-          ))}
-        </ol>
+        <div className="relative">
+          {/* Trait du chemin, dessiné au défilement, du centre du premier
+              avatar (24 + 20 px) à celui du dernier (24 + 44 − 20 px). */}
+          <ScrollRail className="absolute top-11 bottom-12 left-11 w-0.5 -translate-x-1/2 rounded-full bg-linear-to-b from-chart-2 to-chart-3" />
+          <Stagger
+            as="ol"
+            interval={0.12}
+            aria-label={`Shortest path from ${from.name} to ${to.name}`}
+          >
+            {steps.map((step, index) => (
+              <Fragment key={step.artist.mbid}>
+                {step.link && <SongStep link={step.link} />}
+                <ArtistStep
+                  step={step}
+                  role={
+                    index === 0
+                      ? "Start"
+                      : index === steps.length - 1
+                        ? "Destination"
+                        : null
+                  }
+                />
+              </Fragment>
+            ))}
+          </Stagger>
+        </div>
         <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-6 py-4 font-mono text-xs whitespace-nowrap text-muted-foreground">
           <span>
             {steps.length} artists · {songsInWords(songs)}
@@ -99,11 +110,12 @@ function ArtistStep({
   role: string | null
 }) {
   return (
-    <li className={row}>
+    <StaggerItem as="li" distance={10} className={row}>
+      {/* relative : passe au-dessus du trait, qui est positionné. */}
       <ArtistAvatar
         type={artist.type}
         image={artist.image}
-        className="rounded-full ring-2 ring-chart-2/50 ring-offset-2 ring-offset-card"
+        className="relative rounded-full ring-2 ring-chart-2/50 ring-offset-2 ring-offset-card"
       />
       <div className="flex min-w-0 flex-col justify-center">
         <Link
@@ -117,7 +129,7 @@ function ArtistStep({
           {formatNumber(collaborators)} collaborators
         </p>
       </div>
-    </li>
+    </StaggerItem>
   )
 }
 
@@ -126,11 +138,9 @@ function SongStep({ link }: { link: NonNullable<PathDetail["link"]> }) {
   const year = release?.releaseDate?.slice(0, 4)
 
   return (
-    <li className={row}>
-      <span
-        aria-hidden
-        className="mx-auto w-0.5 bg-linear-to-b from-chart-2/70 to-chart-3/70"
-      />
+    <StaggerItem as="li" distance={10} className={row}>
+      {/* Fond du trait : visible avant que ScrollRail ne le recouvre. */}
+      <span aria-hidden className="mx-auto w-0.5 bg-foreground/10" />
       <div className="flex items-center gap-3 py-4">
         {release && (
           // Doublon du lien vers l'album plus bas : retiré du clavier et des
@@ -169,6 +179,6 @@ function SongStep({ link }: { link: NonNullable<PathDetail["link"]> }) {
           )}
         </div>
       </div>
-    </li>
+    </StaggerItem>
   )
 }

@@ -2,6 +2,7 @@ import { AtlasHero } from "@/components/landing/atlas-hero"
 import { GraphSection } from "@/components/landing/graph-section"
 import { LineupSection } from "@/components/landing/lineup-section"
 import { PathSection } from "@/components/landing/path-section"
+import { LandingMotion } from "@/components/landing/reveal"
 import { findMembers } from "@/lib/data/artists"
 import { getAtlas, getPathDetails } from "@/lib/data/atlas"
 import {
@@ -105,7 +106,7 @@ export default async function HomePage() {
     : null
 
   return (
-    <>
+    <LandingMotion>
       <AtlasHero atlas={atlas} />
 
       {atlas?.path && path && path.length > 1 && (
@@ -126,6 +127,6 @@ export default async function HomePage() {
       {stats && lineup && lineup.length > 0 && (
         <LineupSection lineup={lineup} totalArtists={stats.artists} />
       )}
-    </>
+    </LandingMotion>
   )
 }

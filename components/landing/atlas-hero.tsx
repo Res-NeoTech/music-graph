@@ -2,6 +2,7 @@ import { ArrowRightIcon } from "lucide-react"
 import Link from "next/link"
 
 import { AtlasGraph } from "@/components/landing/atlas-graph"
+import { AtlasSpin } from "@/components/landing/scroll-effects"
 import { SearchForm } from "@/components/search-form"
 import {
   type Atlas,
@@ -109,13 +110,14 @@ export function AtlasHero({ atlas }: { atlas: Atlas | null }) {
         <figure className="mt-6 lg:absolute lg:inset-0 lg:-z-20 lg:mt-0">
           {/* Téléphone : graphe sous le texte, recadré. Grand écran : à droite, sous le texte. */}
           <div className="relative h-104 overflow-hidden lg:static lg:h-full lg:overflow-visible">
-            <div className="absolute top-[58%] left-[38%] size-224 -translate-1/2 lg:top-1/2 lg:left-[calc(50%+16rem)] lg:size-250 xl:left-[calc(50%+20rem)] xl:size-300">
+            {/* Tourne comme un disque quand on fait défiler la page. */}
+            <AtlasSpin className="absolute top-[58%] left-[38%] size-224 -translate-1/2 lg:top-1/2 lg:left-[calc(50%+16rem)] lg:size-250 xl:left-[calc(50%+20rem)] xl:size-300">
               <div
                 aria-hidden
                 className="absolute inset-[20%] rounded-full bg-radial from-primary/15 to-transparent to-70% dark:from-primary/35"
               />
               <AtlasGraph layout={layout} rings={atlas.rings} />
-            </div>
+            </AtlasSpin>
           </div>
 
           {/* Le chemin en texte : lu par les lecteurs d'écran, visible sur téléphone. */}

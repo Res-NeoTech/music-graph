@@ -3,8 +3,14 @@ import Link from "next/link"
 
 import { ArtistAvatar } from "@/components/artists/artist-avatar"
 import { artistTypeLabel } from "@/components/artists/artist-type"
+import {
+  BandDiagram,
+  CoverFan,
+  RoleBars,
+} from "@/components/landing/card-illustrations"
 import { Eyebrow } from "@/components/landing/eyebrow"
 import { NetworkGraph } from "@/components/landing/network-graph"
+import { Reveal, Stagger, StaggerItem } from "@/components/landing/reveal"
 import { ReleaseCover } from "@/components/releases/release-cover"
 import {
   Card,
@@ -22,7 +28,6 @@ import type {
   RecordingWithCredit,
   ReleaseWithCredit,
 } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
 const list = new Intl.ListFormat("en", { type: "conjunction" })
 
@@ -67,7 +72,7 @@ export function GraphSection(props: GraphSectionProps) {
   return (
     <section aria-labelledby="graph-title" className="border-t">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-20">
+        <Reveal className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-20">
           <div>
             <Eyebrow icon={NetworkIcon}>The graph</Eyebrow>
             <h2
@@ -82,21 +87,39 @@ export function GraphSection(props: GraphSectionProps) {
             each credit on each of the {formatNumber(stats.recordings)}{" "}
             recordings becomes an edge you can follow.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Stagger
+          interval={0.1}
+          amount={0.15}
+          className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3"
+        >
           {network && network.first.length > 0 && (
-            <NetworkCard hood={network} />
+            <StaggerItem className="md:col-span-2">
+              <NetworkCard hood={network} />
+            </StaggerItem>
           )}
-          {search && <SearchCard search={search} />}
-          {roles.length > 0 && <RolesCard roles={roles} stats={stats} />}
+          {search && (
+            <StaggerItem>
+              <SearchCard search={search} />
+            </StaggerItem>
+          )}
+          {roles.length > 0 && (
+            <StaggerItem>
+              <RolesCard roles={roles} stats={stats} />
+            </StaggerItem>
+          )}
           {releases.length > 0 && (
-            <CoversCard releases={releases} stats={stats} />
+            <StaggerItem>
+              <CoversCard releases={releases} stats={stats} />
+            </StaggerItem>
           )}
           {bands && bands.members.length > 0 && (
-            <BandCard bands={bands} stats={stats} />
+            <StaggerItem>
+              <BandCard bands={bands} stats={stats} />
+            </StaggerItem>
           )}
-        </div>
+        </Stagger>
       </div>
     </section>
   )
@@ -127,7 +150,7 @@ function NetworkCard({ hood }: { hood: Neighbourhood }) {
   const closest = hood.first.slice(0, 3).map((neighbour) => neighbour.name)
 
   return (
-    <Card className="gap-0 py-0 md:col-span-2">
+    <Card className="h-full gap-0 py-0">
       <figure className="relative">
         <div
           aria-hidden
@@ -213,7 +236,7 @@ function SearchCard({
   ]
 
   return (
-    <Card className="gap-0 py-0">
+    <Card className="h-full gap-0 py-0">
       <div className="grid gap-3 p-4">
         <Link
           href={searchHref({ query })}
@@ -291,10 +314,6 @@ function SearchResult({
   )
 }
 
-/**
- * Barres horizontales, une seule série : une seule couleur (pas de couleur
- * par rang), valeur écrite à côté de chaque libellé, pas de légende.
- */
 function RolesCard({
   roles,
   stats,
@@ -302,31 +321,9 @@ function RolesCard({
   roles: GraphSectionProps["roles"]
   stats: GraphSectionProps["stats"]
 }) {
-  const max = Math.max(1, ...roles.map((role) => role.count))
-
   return (
-    <Card className="gap-0 py-0">
-      <ul aria-label="Most credited roles" className="grid gap-3.5 p-6 pb-4">
-        {roles.map((role) => (
-          <li key={role.code} className="grid gap-1.5">
-            <span className="flex items-baseline justify-between gap-4 text-sm">
-              {role.label}
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {formatNumber(role.count)}
-              </span>
-            </span>
-            <span
-              aria-hidden
-              className="h-1.5 overflow-hidden rounded-full bg-muted"
-            >
-              <span
-                className="block h-full rounded-full bg-primary dark:bg-chart-2"
-                style={{ width: `${(role.count / max) * 100}%` }}
-              />
-            </span>
-          </li>
-        ))}
-      </ul>
+    <Card className="h-full gap-0 py-0">
+      <RoleBars roles={roles} />
       <CardText title="Credits by role">
         {formatNumber(stats.credits)} credits across {stats.roles} roles, from
         songwriting to mastering.
@@ -334,16 +331,6 @@ function RolesCard({
     </Card>
   )
 }
-
-// Éventail de pochettes, dans l'ordre des releases : à gauche, au milieu
-// (au-dessus des deux autres), à droite. Les côtés s'écartent quand on
-// survole la carte. La plus créditée n'est pas forcément au milieu : celle
-// de Donda, par exemple, est un carré noir qui passerait pour une image cassée.
-const FAN = [
-  "-translate-x-[70%] -rotate-10 group-hover/card:-translate-x-[85%] group-hover/card:-rotate-14",
-  "z-10 -translate-y-1 group-hover/card:-translate-y-3",
-  "translate-x-[70%] rotate-10 group-hover/card:translate-x-[85%] group-hover/card:rotate-14",
-]
 
 function CoversCard({
   releases,
@@ -355,28 +342,8 @@ function CoversCard({
   const top = releases[0]
 
   return (
-    <Card className="gap-0 py-0">
-      <div className="relative flex h-56 items-center justify-center">
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-radial from-primary/10 to-transparent to-60% dark:from-primary/25"
-        />
-        {releases.slice(0, FAN.length).map(({ release }, index) => (
-          <Link
-            key={release.release.mbid}
-            href={`/releases/${release.release.mbid}`}
-            className={cn(
-              "absolute size-32 overflow-hidden rounded-2xl shadow-lg ring-1 ring-foreground/10 transition-transform duration-500 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none dark:ring-foreground/20",
-              FAN[index]
-            )}
-          >
-            <ReleaseCover release={release.release} className="size-full" />
-            <span className="sr-only">
-              {release.release.title}, {creditText(release.artistCredit)}
-            </span>
-          </Link>
-        ))}
-      </div>
+    <Card className="h-full gap-0 py-0">
+      <CoverFan releases={releases} />
       <CardText title="Albums, tracklists, cover art">
         {formatNumber(stats.releases)} releases,{" "}
         {formatNumber(stats.releasesWithCover)} of them with artwork from the
@@ -387,13 +354,6 @@ function CoversCard({
   )
 }
 
-// Membres autour du groupe, sur une ellipse, en % de la zone de dessin.
-// Le premier en haut à gauche, puis dans le sens des aiguilles d'une montre.
-function memberPosition(index: number, count: number) {
-  const angle = (-3 * Math.PI) / 4 + (index * 2 * Math.PI) / count
-  return { x: 50 + 34 * Math.cos(angle), y: 50 + 32 * Math.sin(angle) }
-}
-
 function BandCard({
   bands: { groups, members },
   stats,
@@ -401,92 +361,19 @@ function BandCard({
   bands: NonNullable<GraphSectionProps["bands"]>
   stats: GraphSectionProps["stats"]
 }) {
-  const [group] = groups
-  const shown = members.slice(0, 6)
-
   return (
-    <Card className="gap-0 py-0">
-      <div className="relative h-60">
-        <svg
-          aria-hidden
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 size-full"
-        >
-          {shown.map(({ artist }, index) => {
-            const { x, y } = memberPosition(index, shown.length)
-            return (
-              <line
-                key={artist.mbid}
-                x1={50}
-                y1={50}
-                x2={x}
-                y2={y}
-                vectorEffect="non-scaling-stroke"
-                className="stroke-chart-3/45 dark:stroke-chart-2/55"
-              />
-            )
-          })}
-        </svg>
-        <BandMember artist={group} x={50} y={50} main />
-        {shown.map(({ artist }, index) => (
-          <BandMember
-            key={artist.mbid}
-            artist={artist}
-            {...memberPosition(index, shown.length)}
-          />
-        ))}
-      </div>
+    <Card className="h-full gap-0 py-0">
+      <BandDiagram
+        group={groups[0]}
+        members={members.map((membership) => membership.artist)}
+      />
       <CardText title="Bands and their members">
         {formatNumber(stats.memberships)} memberships link groups like{" "}
         {new Intl.ListFormat("en", { type: "disjunction" }).format(
-          groups.map((g) => g.name)
+          groups.map((group) => group.name)
         )}{" "}
         to their members.
       </CardText>
     </Card>
-  )
-}
-
-function BandMember({
-  artist,
-  x,
-  y,
-  main = false,
-}: {
-  artist: Artist
-  x: number
-  y: number
-  main?: boolean
-}) {
-  return (
-    <Link
-      href={`/artists/${artist.mbid}`}
-      style={{ left: `${x}%`, top: `${y}%` }}
-      // Décalé de la moitié de l'avatar : c'est son centre qui est en (x, y).
-      className={cn(
-        "group/member absolute flex w-24 -translate-x-1/2 flex-col items-center gap-1 text-center outline-none",
-        main ? "-translate-y-7" : "-translate-y-5"
-      )}
-    >
-      <ArtistAvatar
-        type={artist.type}
-        image={artist.image}
-        className={cn(
-          "size-10 rounded-full ring-2 ring-card transition-shadow group-hover/member:ring-chart-2 group-focus-visible/member:ring-ring",
-          main && "size-14 ring-chart-2/60 ring-offset-2 ring-offset-card"
-        )}
-      />
-      <span
-        className={cn(
-          "w-full truncate text-xs text-muted-foreground group-hover/member:text-foreground",
-          // Fond de la carte derrière le nom du groupe : les traits passent dessous.
-          main &&
-            "w-auto max-w-full rounded-sm bg-card px-1 font-mono font-medium text-foreground uppercase"
-        )}
-      >
-        {artist.name}
-      </span>
-    </Link>
   )
 }
