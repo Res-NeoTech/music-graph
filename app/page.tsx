@@ -1,9 +1,13 @@
-import { ArrowRightIcon, NetworkIcon, RouteIcon, SearchIcon } from "lucide-react"
-import Link from "next/link"
+import { NetworkIcon, RouteIcon, SearchIcon } from "lucide-react"
 
-import MagicRings from "@/components/landing/magic-rings"
-import { SearchForm } from "@/components/search-form"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { AtlasHero } from "@/components/landing/atlas-hero"
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { getAtlas } from "@/lib/data/atlas"
 
 const steps = [
   {
@@ -26,70 +30,38 @@ const steps = [
   },
 ]
 
-export default function HomePage() {
+// Exemple de l'accueil, choisi à la main. Toujours par MBID : deux artistes
+// peuvent porter le même nom (il y a deux « Future » dans le catalogue).
+// Le chemin et ses morceaux sont recalculés depuis le graphe : si un import
+// change les données, la page affiche le nouveau plus court chemin.
+const FEATURED = {
+  center: "a0723a3c-4135-438e-85c5-012712144ede", // Don Toliver
+  target: "f27ec8db-af05-4f36-916e-3d57f91ecf5e", // Michael Jackson
+  // Morceaux affichés en priorité quand ils sont sur le chemin.
+  recordings: [
+    "1d568376-977d-44c9-830a-4241d1b72ca2", // Too Many Nights
+    "03365c43-b4d2-4a8d-9ba9-96440afb4d66", // Life Is Good
+    "5b4e4136-b739-4771-825d-7ec39558fc09", // Don’t Matter to Me
+  ],
+}
+
+// Page régénérée au plus une fois par jour : le graphe ne change qu'à l'import.
+export const revalidate = 86400
+
+export default async function HomePage() {
+  // Base indisponible : l'accueil s'affiche quand même, sans le graphe.
+  const atlas = await getAtlas(
+    FEATURED.center,
+    FEATURED.target,
+    FEATURED.recordings
+  ).catch((error: unknown) => {
+    console.error("Atlas de l'accueil indisponible", error)
+    return null
+  })
+
   return (
     <>
-      <section
-        aria-labelledby="hero-title"
-        className="relative isolate overflow-hidden border-b"
-      >
-        <div className="absolute inset-0 -z-10 size-full">
-          <MagicRings
-            color="#a50036"
-            colorTwo="#ffa1ad"
-            motion="pulse"
-            ringCount={7}
-            speed={1}
-            lineThickness={5}
-            glow={1}
-            hoverScale={1}
-            clickBurst={false}
-            baseRadius={0.35}
-            radiusStep={0.13}
-            expansion={0.1}
-            taper={1.5}
-            rotation={0}
-            spin={0}
-            tilt={0}
-            dispersion={0}
-            grain={0}
-            opacity={1}
-            followMouse={false}
-            mouseInfluence={0.2}
-            hoverIntensity={0}
-            parallax={0}
-            intro
-          />
-        </div>
-
-        <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-24 text-center sm:px-6 sm:py-32">
-          <p className="mb-6 rounded-full border bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            Artists, albums and credits from MusicBrainz
-          </p>
-
-          <h1
-            id="hero-title"
-            className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl"
-          >
-            Who played with <span className="text-primary">whom</span>?
-          </h1>
-
-          <p className="mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
-            Music Graph maps the links between artists: who performed, produced
-            or collaborated with whom, and how any two of them are connected.
-          </p>
-
-          <SearchForm className="mt-10 max-w-xl" />
-
-          <Link
-            href="/path"
-            className="group mt-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
-          >
-            Or find the path between two artists
-            <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        </div>
-      </section>
+      <AtlasHero atlas={atlas} />
 
       <section
         aria-labelledby="how-title"

@@ -115,6 +115,12 @@ export function lifeSpanLabels(type: ArtistType | null): {
   }
 }
 
+const integer = new Intl.NumberFormat(LOCALE)
+
+export function formatNumber(value: number): string {
+  return integer.format(value)
+}
+
 const regionNames = new Intl.DisplayNames([LOCALE], { type: "region" })
 
 // Codes propres à MusicBrainz, absents de la norme ISO 3166-1.
