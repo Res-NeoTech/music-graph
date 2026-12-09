@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "../db/postgres/client";
-import { asc, eq, count } from 'drizzle-orm'
+import { asc, eq, count, inArray } from 'drizzle-orm'
 import { artists, memberships } from "../db/postgres/schema";
 import type { Artist, ArtistType, Membership } from "../types";
 
@@ -35,6 +35,18 @@ export async function findByMbid(mbid: string): Promise<Artist | null> {
     }
 
     return toArtist(document)
+}
+
+/** Plusieurs artistes en une requête, indexés par MBID (ceux qui manquent sont absents). */
+export async function findByMbids(mbids: string[]): Promise<Map<string, Artist>> {
+    if (mbids.length === 0) return new Map()
+
+    const rows = await db
+        .select()
+        .from(artists)
+        .where(inArray(artists.mbid, mbids))
+
+    return new Map(rows.map((row) => [row.mbid, toArtist(row)]))
 }
 
 export async function findPages(page: number, pageSize: number): Promise<{ artists: Artist[]; total: number }> {

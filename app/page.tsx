@@ -1,36 +1,25 @@
-import { NetworkIcon, RouteIcon, SearchIcon } from "lucide-react"
-
 import { AtlasHero } from "@/components/landing/atlas-hero"
+import { GraphSection } from "@/components/landing/graph-section"
+import { LineupSection } from "@/components/landing/lineup-section"
+import { PathSection } from "@/components/landing/path-section"
+import { findMembers } from "@/lib/data/artists"
+import { getAtlas, getPathDetails } from "@/lib/data/atlas"
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { getAtlas } from "@/lib/data/atlas"
+  findCorpusLineup,
+  findLargestGroups,
+  findMostCreditedReleases,
+  findTopRoles,
+  getCatalogueStats,
+} from "@/lib/data/catalogue"
+import { findNeighbourhood } from "@/lib/data/graph"
+import {
+  searchArtists,
+  searchCounts,
+  searchRecordings,
+  searchReleases,
+} from "@/lib/data/search"
 
-const steps = [
-  {
-    icon: SearchIcon,
-    title: "Search",
-    description:
-      "Look up any artist, album or track in the catalogue and open its page.",
-  },
-  {
-    icon: NetworkIcon,
-    title: "Explore",
-    description:
-      "See who an artist played, produced or collaborated with, one or two levels deep, and hop from node to node.",
-  },
-  {
-    icon: RouteIcon,
-    title: "Connect",
-    description:
-      "Pick two artists and find the shortest chain of collaborations between them, up to four steps apart.",
-  },
-]
-
-// Exemple de l'accueil, choisi à la main. Toujours par MBID : deux artistes
+// Exemples de l'accueil, choisis à la main. Toujours par MBID : deux artistes
 // peuvent porter le même nom (il y a deux « Future » dans le catalogue).
 // Le chemin et ses morceaux sont recalculés depuis le graphe : si un import
 // change les données, la page affiche le nouveau plus court chemin.
@@ -43,65 +32,100 @@ const FEATURED = {
     "03365c43-b4d2-4a8d-9ba9-96440afb4d66", // Life Is Good
     "5b4e4136-b739-4771-825d-7ec39558fc09", // Don’t Matter to Me
   ],
+  // Carte « réseau » : un autre artiste que le centre de l'atlas.
+  network: "e4a51f17-a57b-47b1-b37b-f552d0f8e9e6", // Travis Scott
+  // Carte « recherche » : trouve un artiste, un album et un morceau.
+  search: "astro",
 }
 
 // Page régénérée au plus une fois par jour : le graphe ne change qu'à l'import.
 export const revalidate = 86400
 
-export default async function HomePage() {
-  // Base indisponible : l'accueil s'affiche quand même, sans le graphe.
-  const atlas = await getAtlas(
-    FEATURED.center,
-    FEATURED.target,
-    FEATURED.recordings
-  ).catch((error: unknown) => {
-    console.error("Atlas de l'accueil indisponible", error)
+/**
+ * Une lecture qui échoue (base indisponible) fait disparaître sa section,
+ * pas toute la page : l'accueil s'affiche avec ce qui a pu être lu.
+ */
+async function optional<T>(
+  label: string,
+  promise: Promise<T>
+): Promise<T | null> {
+  try {
+    return await promise
+  } catch (error) {
+    console.error(`Accueil : ${label} indisponible`, error)
     return null
-  })
+  }
+}
+
+/** Premiers résultats de chaque type, avec les mêmes fonctions que /search. */
+async function searchSample(query: string) {
+  const [artists, releases, recordings, counts] = await Promise.all([
+    searchArtists(query, 1, 2),
+    searchReleases(query, 1, 1),
+    searchRecordings(query, 1, 2),
+    searchCounts(query),
+  ])
+  return {
+    query,
+    artists: artists.artists,
+    releases: releases.results,
+    recordings: recordings.results,
+    counts,
+  }
+}
+
+/** Les deux plus grands groupes, et les membres du premier. */
+async function bandSample() {
+  const groups = await findLargestGroups(2)
+  if (groups.length === 0) return null
+  return {
+    groups: groups.map(({ group }) => group),
+    members: await findMembers(groups[0].group.mbid),
+  }
+}
+
+export default async function HomePage() {
+  const [atlas, stats, network, search, roles, releases, bands, lineup] =
+    await Promise.all([
+      optional(
+        "atlas",
+        getAtlas(FEATURED.center, FEATURED.target, FEATURED.recordings)
+      ),
+      optional("statistiques", getCatalogueStats()),
+      optional("voisinage", findNeighbourhood(FEATURED.network, 10, 6)),
+      optional("recherche", searchSample(FEATURED.search)),
+      optional("rôles", findTopRoles(5)),
+      optional("albums", findMostCreditedReleases(3)),
+      optional("groupes", bandSample()),
+      optional("corpus", findCorpusLineup()),
+    ])
+  // Dépend de l'atlas : lu une fois le chemin connu.
+  const path = atlas?.path
+    ? await optional("chemin", getPathDetails(atlas.path))
+    : null
 
   return (
     <>
       <AtlasHero atlas={atlas} />
 
-      <section
-        aria-labelledby="how-title"
-        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20"
-      >
-        <h2
-          id="how-title"
-          className="text-center text-2xl font-semibold tracking-tight sm:text-3xl"
-        >
-          How it works
-        </h2>
+      {atlas?.path && path && path.length > 1 && (
+        <PathSection steps={path} count={atlas.path.count} />
+      )}
 
-        <ol className="mt-10 grid gap-4 sm:grid-cols-3">
-          {steps.map(({ icon: Icon, title, description }, index) => (
-            <li key={title} className="flex">
-              <Card className="w-full">
-                <CardHeader className="gap-3">
-                  <div className="flex items-center justify-between">
-                    <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-primary/30 dark:text-primary-foreground">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span
-                      aria-hidden
-                      className="font-mono text-sm text-muted-foreground"
-                    >
-                      0{index + 1}
-                    </span>
-                  </div>
-                  <CardTitle>
-                    <h3>{title}</h3>
-                  </CardTitle>
-                  <CardDescription className="leading-relaxed">
-                    {description}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {stats && (
+        <GraphSection
+          stats={stats}
+          network={network}
+          search={search}
+          roles={roles ?? []}
+          releases={releases ?? []}
+          bands={bands}
+        />
+      )}
+
+      {stats && lineup && lineup.length > 0 && (
+        <LineupSection lineup={lineup} totalArtists={stats.artists} />
+      )}
     </>
   )
 }

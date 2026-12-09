@@ -7,6 +7,7 @@ import {
   ATLAS_MAX_SONGS,
   type AtlasNode,
   type AtlasPath,
+  type PathDetail,
   bestShortestPath,
   type Collaboration,
   PERFORMER_ROLES,
@@ -16,6 +17,12 @@ import {
 } from "../atlas"
 import { db } from "../db/arango/client"
 import { COLLECTIONS } from "../db/arango/collections"
+import { findByMbids as findArtistsByMbids } from "./artists"
+import { countCollaborators } from "./graph"
+import {
+  findAppearances,
+  findArtistCredits as findRecordingArtistCredits,
+} from "./recordings"
 
 // Atlas de l'accueil : lectures AQL dans ArangoDB. La distance entre deux
 // artistes se compte en morceaux : artiste → morceau → artiste, soit deux
@@ -186,3 +193,47 @@ export const getAtlas = unstable_cache(buildAtlas, ["atlas"], {
   revalidate: 86400,
   tags: ["atlas"],
 })
+
+/**
+ * Le chemin de l'atlas, étape par étape, pour la section qui le détaille :
+ * photo et type des artistes (PostgreSQL), nombre de collaborateurs
+ * (ArangoDB), crédit et album de chaque morceau (PostgreSQL). Quatre
+ * lectures indépendantes, lancées en parallèle.
+ */
+export async function getPathDetails(path: AtlasPath): Promise<PathDetail[]> {
+  const artistMbids = path.steps.map((step) => step.artist.mbid)
+  const recordingMbids = path.steps.flatMap((step) =>
+    step.recording ? [step.recording.mbid] : []
+  )
+
+  const [artists, collaborators, artistCredits, appearances] =
+    await Promise.all([
+      findArtistsByMbids(artistMbids),
+      countCollaborators(artistMbids),
+      findRecordingArtistCredits(recordingMbids),
+      Promise.all(recordingMbids.map((mbid) => findAppearances(mbid))),
+    ])
+  const releaseOf = new Map(
+    recordingMbids.map((mbid, index) => {
+      const releases = appearances[index].map(
+        (appearance) => appearance.release
+      )
+      return [
+        mbid,
+        releases.find((release) => release.hasCoverArt) ?? releases[0] ?? null,
+      ]
+    })
+  )
+
+  return path.steps.map(({ artist, recording }) => ({
+    artist: artists.get(artist.mbid) ?? { ...artist, type: null, image: null },
+    collaborators: collaborators.get(artist.mbid) ?? 0,
+    link: recording
+      ? {
+          recording: { mbid: recording.mbid, title: recording.title },
+          artistCredit: artistCredits.get(recording.mbid) ?? [],
+          release: releaseOf.get(recording.mbid) ?? null,
+        }
+      : null,
+  }))
+}

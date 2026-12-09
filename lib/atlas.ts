@@ -3,6 +3,8 @@
 // artistes dessinés, choix du chemin mis en avant, positions dans le SVG.
 // Les requêtes AQL qui fournissent les données sont dans lib/data/atlas.ts.
 
+import type { Artist, ArtistCredit, Release } from "./types"
+
 /** Profondeur max (CLAUDE.md : 4 niveaux) : 4 morceaux, soit 8 arêtes artiste → morceau → artiste. */
 export const ATLAS_MAX_SONGS = 4
 
@@ -62,6 +64,20 @@ export type AtlasPath = {
   steps: PathStep[]
   /** Nombre de plus courts chemins entre les deux artistes. */
   count: number
+}
+
+export type PathDetail = {
+  artist: Pick<Artist, "mbid" | "name" | "type" | "image">
+  /** Artistes différents crédités avec lui sur au moins un morceau. */
+  collaborators: number
+  /** Morceau qui le relie à l'artiste précédent (null pour le premier). */
+  link: {
+    recording: { mbid: string; title: string }
+    /** Crédit tel qu'imprimé : « Future feat. Drake ». */
+    artistCredit: ArtistCredit[]
+    /** Album où écouter le morceau : le premier avec pochette, sinon le premier. */
+    release: Release | null
+  } | null
 }
 
 export type Atlas = {
