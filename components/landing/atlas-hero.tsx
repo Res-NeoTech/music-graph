@@ -108,8 +108,8 @@ export function AtlasHero({ atlas }: { atlas: Atlas | null }) {
       {atlas && layout && (
         <figure className="mt-6 lg:absolute lg:inset-0 lg:-z-20 lg:mt-0">
           {/* Téléphone : graphe sous le texte, recadré. Grand écran : à droite, sous le texte. */}
-          <div className="relative h-[26rem] overflow-hidden lg:static lg:h-full lg:overflow-visible">
-            <div className="absolute top-[58%] left-[38%] size-[56rem] -translate-1/2 lg:top-1/2 lg:left-[calc(50%+16rem)] lg:size-[62.5rem] xl:left-[calc(50%+20rem)] xl:size-[75rem]">
+          <div className="relative h-104 overflow-hidden lg:static lg:h-full lg:overflow-visible">
+            <div className="absolute top-[58%] left-[38%] size-224 -translate-1/2 lg:top-1/2 lg:left-[calc(50%+16rem)] lg:size-250 xl:left-[calc(50%+20rem)] xl:size-300">
               <div
                 aria-hidden
                 className="absolute inset-[20%] rounded-full bg-radial from-primary/15 to-transparent to-70% dark:from-primary/35"
